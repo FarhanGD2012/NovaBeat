@@ -4,7 +4,6 @@ on:
   push:
   workflow_dispatch:
 
-# izin menulis ke Releases (dipakai langkah "Terbitkan pembaruan" di bawah)
 permissions:
   contents: write
 
@@ -33,5 +32,15 @@ jobs:
           NOVABEAT_ENABLE_SERVER: ${{ vars.NOVABEAT_ENABLE_SERVER }}
         run: gradle assembleDebug --no-daemon -Pnovabeat.serverUrl="$NOVABEAT_SERVER_URL" -Pnovabeat.enableServer="$NOVABEAT_ENABLE_SERVER"
 
-      # Build RILIS bertanda tangan: hanya jalan bila rahasia keystore sudah diisi
-      - name: Siapkan keystore rilis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NovaBeat-debug-apk
+          path: NovaBeat/app/build/outputs/apk/debug/*.apk
+
+      - name: Terbitkan pembaruan ke Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: NovaBeat
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: bash ci/release.sh
