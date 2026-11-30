@@ -1,0 +1,37 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+# izin menulis ke Releases (dipakai langkah "Terbitkan pembaruan" di bawah)
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ekstrak proyek dari zip
+        run: unzip -q NovaBeat.zip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Build debug APK
+        working-directory: NovaBeat
+        env:
+          NOVABEAT_SERVER_URL: ${{ vars.NOVABEAT_SERVER_URL }}
+          NOVABEAT_ENABLE_SERVER: ${{ vars.NOVABEAT_ENABLE_SERVER }}
+        run: gradle assembleDebug --no-daemon -Pnovabeat.serverUrl="$NOVABEAT_SERVER_URL" -Pnovabeat.enableServer="$NOVABEAT_ENABLE_SERVER"
+
+      # Build RILIS bertanda tangan: hanya jalan bila rahasia keystore sudah diisi
+      - name: Siapkan keystore rilis
