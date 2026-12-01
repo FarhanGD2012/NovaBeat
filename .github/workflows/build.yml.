@@ -1,0 +1,58 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ekstrak proyek dari zip
+        run: unzip -q NovaBeat.zip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Build debug APK
+        working-directory: NovaBeat
+        env:
+          NOVABEAT_SERVER_URL: ${{ vars.NOVABEAT_SERVER_URL }}
+          NOVABEAT_ENABLE_SERVER: ${{ vars.NOVABEAT_ENABLE_SERVER }}
+        run: gradle assembleDebug --no-daemon -Pnovabeat.serverUrl="$NOVABEAT_SERVER_URL" -Pnovabeat.enableServer="$NOVABEAT_ENABLE_SERVER"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NovaBeat-debug-apk
+          path: NovaBeat/app/build/outputs/apk/debug/*.apk
+
+      - name: Terbitkan pembaruan (APK + version.json) ke Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: NovaBeat
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
+          NAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -n1)
+          cp "$APK" NovaBeat.apk
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Nova Beat $NAME" --notes ""
+          NOTES=$(gh release view "$TAG" --json body -q .body)
+          jq -n --argjson code "$CODE" --arg name "$NAME" \
+            --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/NovaBeat.apk" \
+            --arg notes "$NOTES" \
+            '{versionCode:$code, versionName:$name, apkUrl:$url, notes:$notes, minCode:0}' > version.json
+          cat version.json
+          gh release upload "$TAG" NovaBeat.apk version.json --clobber
