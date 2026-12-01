@@ -38,7 +38,7 @@ jobs:
           path: NovaBeat/app/build/outputs/apk/debug/*.apk
 
       - name: Terbitkan pembaruan ke Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.ref_type == 'tag'
         working-directory: NovaBeat
         env:
           GH_TOKEN: ${{ github.token }}
