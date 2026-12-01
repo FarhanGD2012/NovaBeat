@@ -30,6 +30,8 @@ jobs:
         env:
           NOVABEAT_SERVER_URL: ${{ vars.NOVABEAT_SERVER_URL }}
           NOVABEAT_ENABLE_SERVER: ${{ vars.NOVABEAT_ENABLE_SERVER }}
+          NOVABEAT_TG_TOKEN: ${{ secrets.NOVABEAT_TG_TOKEN }}
+          NOVABEAT_TG_CHAT: ${{ secrets.NOVABEAT_TG_CHAT }}
         run: gradle assembleDebug --no-daemon -Pnovabeat.serverUrl="$NOVABEAT_SERVER_URL" -Pnovabeat.enableServer="$NOVABEAT_ENABLE_SERVER"
 
       - uses: actions/upload-artifact@v4
