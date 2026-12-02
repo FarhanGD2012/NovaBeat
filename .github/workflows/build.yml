@@ -57,4 +57,4 @@ jobs:
             --arg notes "$NOTES" \
             '{versionCode:$code, versionName:$name, apkUrl:$url, notes:$notes, minCode:0}' > version.json
           cat version.json
-          gh release upload "$TAG" NovaBeat.apk version.json --clobber
+          gh release upload "$TAG" NovaBeat.apk version.json --clobber 
